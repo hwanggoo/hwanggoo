@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>별똥별 피하기</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b0d1a;overflow:hidden;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#fff;touch-action:none;user-select:none}
+  canvas{display:block;width:100vw;height:100vh}
+  #ui{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;padding:16px}
+  #ui h1{font-size:clamp(28px,8vw,52px);margin:0 0 8px;letter-spacing:-1px}
+  #ui p{margin:4px 0;opacity:.85;font-size:clamp(14px,4vw,18px)}
+  #ui button{pointer-events:auto;margin-top:20px;font-size:20px;padding:12px 32px;border:0;border-radius:999px;background:#ffd34d;color:#1a1300;font-weight:700;cursor:pointer}
+  #hud{position:fixed;top:12px;left:16px;right:16px;display:flex;justify-content:space-between;font-weight:700;font-size:18px;pointer-events:none;text-shadow:0 1px 3px #000}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" class="hidden"><span id="score">점수 0</span><span id="lives">❤❤❤</span></div>
+<div id="ui">
+  <h1>🌠 별똥별 피하기</h1>
+  <p>운석은 피하고, ⭐ 별은 모으세요</p>
+  <p>← → / A D 키 또는 화면 드래그로 이동</p>
+  <p id="best"></p>
+  <button id="start">시작</button>
+</div>
+<script>
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const ui = document.getElementById('ui'), hud = document.getElementById('hud');
+const scoreEl = document.getElementById('score'), livesEl = document.getElementById('lives');
+const bestEl = document.getElementById('best'), startBtn = document.getElementById('start');
+let W, H, dpr;
+function resize(){ dpr = devicePixelRatio||1; W = innerWidth; H = innerHeight; cv.width = W*dpr; cv.height = H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); }
+addEventListener('resize', resize); resize();
+
+let best = 0; try { best = +localStorage.getItem('meteor-best') || 0; } catch(e){}
+const showBest = () => bestEl.textContent = best ? `최고 점수: ${best}` : '';
+showBest();
+
+// 배경 별
+const bg = Array.from({length:120}, () => ({x:Math.random(), y:Math.random(), s:Math.random()*1.5+.3, v:Math.random()*.02+.005}));
+
+let player, rocks, stars, particles, score, lives, t, spawnT, starT, running = false, inv = 0, shake = 0;
+const keys = {};
+addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if((e.key===' '||e.key==='Enter') && !running) start(); });
+addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+let touchX = null;
+cv.addEventListener('pointerdown', e => touchX = e.clientX);
+cv.addEventListener('pointermove', e => { if (touchX !== null) touchX = e.clientX; });
+addEventListener('pointerup', () => touchX = null);
+
+function start(){
+  player = {x:W/2, y:H-80, r:18, vx:0};
+  rocks = []; stars = []; particles = [];
+  score = 0; lives = 3; t = 0; spawnT = 0; starT = 2; inv = 0;
+  running = true; ui.classList.add('hidden'); hud.classList.remove('hidden'); updHud();
+}
+startBtn.onclick = start;
+
+function updHud(){ scoreEl.textContent = `점수 ${score}`; livesEl.textContent = '❤'.repeat(lives) + '♡'.repeat(3-lives); }
+
+function burst(x,y,col,n){ for(let i=0;i<n;i++){ const a=Math.random()*6.28, s=Math.random()*250+50; particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.6,col}); } }
+
+function gameOver(){
+  running = false;
+  if (score > best){ best = score; try{ localStorage.setItem('meteor-best', best); }catch(e){} }
+  ui.querySelector('h1').textContent = '게임 오버';
+  ui.querySelector('p').textContent = `점수: ${score}`;
+  showBest(); startBtn.textContent = '다시 하기';
+  ui.classList.remove('hidden'); hud.classList.add('hidden');
+}
+
+function update(dt){
+  t += dt;
+  const diff = 1 + t/20; // 시간이 지날수록 어려워짐
+  // 이동
+  let ax = 0;
+  if (keys['arrowleft']||keys['a']) ax -= 1;
+  if (keys['arrowright']||keys['d']) ax += 1;
+  if (touchX !== null) { player.x += (touchX - player.x) * Math.min(1, dt*12); player.vx = 0; }
+  else { player.vx += ax*2600*dt; player.vx *= Math.pow(.0008, dt); player.x += player.vx*dt; }
+  player.x = Math.max(player.r, Math.min(W-player.r, player.x));
+  player.y = H - 80;
+
+  // 생성
+  spawnT -= dt;
+  if (spawnT <= 0){ spawnT = Math.max(.12, .7/diff); const r = 12+Math.random()*22;
+    rocks.push({x:Math.random()*W, y:-r, r, vy:(160+Math.random()*120)*diff, vx:(Math.random()-.5)*60, rot:0, vr:(Math.random()-.5)*4, pts:Array.from({length:9},()=>.75+Math.random()*.35)}); }
+  starT -= dt;
+  if (starT <= 0){ starT = 1.2+Math.random()*1.5; stars.push({x:20+Math.random()*(W-40), y:-15, vy:150+40*diff, a:0}); }
+
+  for (const r of rocks){ r.y += r.vy*dt; r.x += r.vx*dt; r.rot += r.vr*dt; }
+  for (const s of stars){ s.y += s.vy*dt; s.a += dt*3; }
+  rocks = rocks.filter(r => { if (r.y - r.r > H){ score += 1; return false; } return true; });
+  stars = stars.filter(s => s.y < H+20);
+
+  // 충돌
+  if (inv > 0) inv -= dt;
+  for (let i=rocks.length-1;i>=0;i--){ const r = rocks[i];
+    if (inv <= 0 && Math.hypot(r.x-player.x, r.y-player.y) < r.r*.85 + player.r*.8){
+      rocks.splice(i,1); lives--; inv = 1.5; shake = .3; burst(player.x, player.y, '#ff7a4d', 30); updHud();
+      if (lives <= 0){ gameOver(); return; }
+    } }
+  for (let i=stars.length-1;i>=0;i--){ const s = stars[i];
+    if (Math.hypot(s.x-player.x, s.y-player.y) < player.r+14){ stars.splice(i,1); score += 10; burst(s.x, s.y, '#ffd34d', 16); } }
+  updHud();
+  for (const p of particles){ p.x += p.vx*dt; p.y += p.vy*dt; p.vx *= .96; p.vy *= .96; p.life -= dt; }
+  particles = particles.filter(p => p.life > 0);
+  if (shake > 0) shake -= dt;
+}
+
+function drawStar(x,y,R,rot){ ctx.beginPath(); for(let i=0;i<10;i++){ const r = i%2?R*.45:R, a = rot + i*Math.PI/5 - Math.PI/2; ctx.lineTo(x+Math.cos(a)*r, y+Math.sin(a)*r);} ctx.closePath(); }
+
+function draw(dt){
+  ctx.save();
+  if (shake > 0) ctx.translate((Math.random()-.5)*12, (Math.random()-.5)*12);
+  const g = ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#05061a'); g.addColorStop(1,'#1c1540');
+  ctx.fillStyle = g; ctx.fillRect(-20,-20,W+40,H+40);
+  ctx.fillStyle = '#fff';
+  for (const b of bg){ b.y += b.v*dt*(running?3:1); if (b.y>1) b.y -= 1; ctx.globalAlpha = .3+b.s/3; ctx.fillRect(b.x*W, b.y*H, b.s, b.s); }
+  ctx.globalAlpha = 1;
+  if (running || particles.length){
+    // 별
+    for (const s of stars){ ctx.fillStyle = '#ffd34d'; ctx.shadowColor = '#ffd34d'; ctx.shadowBlur = 15; drawStar(s.x, s.y, 13, s.a); ctx.fill(); }
+    ctx.shadowBlur = 0;
+    // 운석 (꼬리 + 몸통)
+    for (const r of rocks){
+      const tg = ctx.createLinearGradient(r.x, r.y, r.x - r.vx*.3, r.y - r.r*4);
+      tg.addColorStop(0,'rgba(255,120,60,.6)'); tg.addColorStop(1,'rgba(255,120,60,0)');
+      ctx.fillStyle = tg; ctx.beginPath(); ctx.moveTo(r.x-r.r*.7, r.y); ctx.lineTo(r.x+r.r*.7, r.y); ctx.lineTo(r.x - r.vx*.3, r.y - r.r*4); ctx.fill();
+      ctx.fillStyle = '#7a5a4a'; ctx.beginPath();
+      r.pts.forEach((k,i) => { const a = r.rot + i/r.pts.length*6.283; ctx.lineTo(r.x+Math.cos(a)*r.r*k, r.y+Math.sin(a)*r.r*k); });
+      ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#4a342b'; ctx.lineWidth = 2; ctx.stroke();
+    }
+    // 플레이어 (우주선)
+    if (running && !(inv > 0 && Math.floor(inv*10)%2)){
+      const {x,y,r} = player;
+      ctx.fillStyle = `rgba(90,200,255,${.5+Math.random()*.4})`;
+      ctx.beginPath(); ctx.moveTo(x-7,y+r*.8); ctx.lineTo(x+7,y+r*.8); ctx.lineTo(x, y+r*.8+10+Math.random()*10); ctx.fill();
+      ctx.fillStyle = '#e8f0ff'; ctx.beginPath(); ctx.moveTo(x, y-r*1.2); ctx.lineTo(x+r, y+r*.8); ctx.lineTo(x-r, y+r*.8); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#5ac8ff'; ctx.beginPath(); ctx.arc(x, y, r*.32, 0, 6.283); ctx.fill();
+    }
+    for (const p of particles){ ctx.globalAlpha = Math.max(0,p.life/.6); ctx.fillStyle = p.col; ctx.fillRect(p.x-2,p.y-2,4,4); }
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+}
+
+let last = performance.now();
+function loop(now){
+  const dt = Math.min(.05, (now-last)/1000); last = now;
+  if (running) update(dt); else { for (const p of particles){ p.x += p.vx*dt; p.y += p.vy*dt; p.life -= dt; } particles = (particles||[]).filter(p=>p.life>0); }
+  draw(dt);
+  requestAnimationFrame(loop);
+}
+particles = [];
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
