@@ -7,7 +7,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
-  :root{--paper:#d9d0bc;--blood:#9e1b1b;--teal:#3f7a6e}
+  :root{--paper:#d9d0bc;--blood:#9e1b1b;--teal:#3f7a6e;--bg:#000}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#d9d0bc;--bg:#000}}
+  :root[data-theme="dark"]{--paper:#d9d0bc;--bg:#000}
   html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--paper);
     font-family:"Nanum Myeongjo","Batang",serif;touch-action:none;user-select:none;-webkit-user-select:none}
   canvas{display:block;width:100vw;height:100vh;image-rendering:pixelated}
