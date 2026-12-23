@@ -221,6 +221,10 @@ input[type=range]{accent-color:var(--accent)}
 .cmt.unread{background:#fff5f5}
 .cin{display:flex;gap:8px;padding:10px 16px;align-items:center}
 .cin .field{padding:8px 12px;border-radius:18px}
+.ai{display:inline-block;font-size:10px;font-weight:800;color:#fff;background:#0f766e;border-radius:4px;padding:0 4px;margin-left:4px;vertical-align:1px}
+.autol{font-size:11px;color:var(--faint);margin-left:4px}
+.arow{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.arow .field{min-width:0}
 /* lists */
 .trow{display:flex;align-items:center;gap:10px;background:#fff;border-radius:10px;box-shadow:var(--shadow);padding:12px 14px;margin-bottom:8px;cursor:pointer}
 .trow .tx{flex:1;min-width:0}
@@ -364,7 +368,7 @@ input[type=range]{accent-color:var(--accent)}
    drafts   : 임시저장된 작성 중 게시물
    rooms    : 메신저 {id,name,dm,members,msgs:[{id,author,at,text,reads}]}
    ===================================================================== */
-const KEY = 'teamboard.v3';
+const KEY = 'teamboard.v4';
 const COLORS = ['#7c3aed','#ef4444','#14b8a6','#f59e0b','#3b82f6','#64748b','#ec4899','#22c55e','#9e1b1b','#d4d4d8'];
 const STATUS = {req:['요청','#38bdf8'], prog:['진행','#22c55e'], fb:['피드백','#f97316'], done:['완료','#6366f1'], hold:['보류','#9ca3af']};
 const PRI = {low:['낮음','#9ca3af'], mid:['보통','#0ea5e9'], high:['높음','#f97316'], urgent:['긴급','#e5484d']};
@@ -384,16 +388,16 @@ function seed() {
   const T = now(), ago = (days, hours = 0) => T - days * D - hours * H, dd = n => addDays(today(), n);
   const users = [
     {id:'u1',name:'황구',title:'대표 · 디렉터',emoji:'🐯',color:'#f59e0b'},
-    {id:'u2',name:'한소리',title:'아트 디렉터',emoji:'🐰',color:'#ec4899'},
-    {id:'u3',name:'윤재하',title:'클라이언트 프로그래머',emoji:'🦊',color:'#f97316'},
-    {id:'u4',name:'서다온',title:'사운드 · 연출',emoji:'🐻',color:'#a16207'},
-    {id:'u5',name:'문가람',title:'QA · 커뮤니티',emoji:'',color:'#8b5cf6'},
+    {id:'u2',name:'픽셀',title:'디자인 에이전트',emoji:'🎨',color:'#ec4899',agent:true,role:'design'},
+    {id:'u3',name:'코디',title:'개발 에이전트',emoji:'💻',color:'#0ea5e9',agent:true,role:'dev'},
+    {id:'u4',name:'플랜',title:'기획 에이전트',emoji:'📋',color:'#a16207',agent:true,role:'plan'},
+    {id:'u5',name:'체커',title:'QA 에이전트',emoji:'🔍',color:'#8b5cf6',agent:true,role:'qa'},
   ];
   const company = '황구 스튜디오';
   users.forEach(u => u.company = company);
   const all = users.map(u => u.id);
   const P = (name, color, desc, links = [], favs = [], members = all) =>
-    ({id:uid(), name, color, desc, links, members, favs, owner:'u1', createdAt:ago(20)});
+    ({id:uid(), name, color, desc, links, members:[...members], favs, owner:'u1', createdAt:ago(20)});
   const tb   = P('[팀보드] 사내 협업툴', COLORS[2], '우리가 쓰는 이 협업툴. 프로젝트·업무·일정·메신저를 한곳에.', [], ['u1','u3']);
   const nt   = P('[공통] 공지사항', COLORS[1], '전체 공지와 규칙.');
   const sc   = P('[공통] 일정 공유 (연차·외부 미팅)', COLORS[5], '연차, 외부 미팅, 행사 참가 일정.');
@@ -422,13 +426,13 @@ function seed() {
     post(nt.id,'u1',ago(10),'text','브랜치 · 커밋 규칙',{pinned:true, reads:R('u1','u2','u3','u4','u5'),
       body:'작업은 개인 브랜치에서 하고, 커밋 메시지는 무엇을 추가했는지 한 줄로.\n예) Add participant management to 팀보드'}),
     post(nt.id,'u1',ago(0,15),'text','이번 주 우선순위',{
-      body:'1. 팀보드 실서버 연동 설계\n2. 모바일 화면 점검\n3. 이용가이드 보강\n\n@한소리 @윤재하 @서다온 @문가람 확인 부탁드려요'}),
+      body:'1. 팀보드 실서버 연동 설계\n2. 모바일 화면 점검\n3. 이용가이드 보강\n\n@픽셀 @코디 @플랜 @체커 확인 부탁드려요'}),
 
     /* 일정 */
     post(sc.id,'u1',ago(2),'event','주간 회의',{reads:R('u1','u2','u3','u4','u5'), event:{date:nextMonday(),end:'',time:'10:00',place:'회의실'}}),
-    post(sc.id,'u2',ago(1,3),'event','한소리 연차',{event:{date:dd(5),end:'',time:'종일',place:''}}),
-    post(sc.id,'u1',ago(0,16),'event','인디게임 행사 부스 참가',{event:{date:dd(19),end:dd(20),time:'10:00',place:'코엑스 B홀'},
-      body:'부스 운영 인원 2명 필요합니다.'}),
+    post(sc.id,'u2',ago(1,3),'event','디자인 시안 리뷰',{event:{date:dd(5),end:'',time:'15:00',place:'온라인'}}),
+    post(sc.id,'u1',ago(0,16),'event','외부 파트너 미팅',{event:{date:dd(19),end:'',time:'14:00',place:'본사 3층 회의실'},
+      body:'@플랜 미팅 전에 안건 정리 부탁해요.'}),
 
     /* 문의 · 가이드 */
     post(qa.id,'u5',ago(3,2),'text','파일 업로드 용량 제한이 있나요?',{reads:R('u5','u1'),
@@ -438,7 +442,7 @@ function seed() {
     post(gd.id,'u1',ago(8),'text','② 글 종류: 글 · 업무 · 일정 · 할일 · 투표',{reads:R('u1','u2','u3','u4','u5'),
       body:'업무: 상태(요청/진행/피드백/완료/보류), 담당자, 시작·마감일, 우선순위, 진척도 → 간트차트에 표시\n일정: 캘린더에 표시\n할일: 체크리스트와 진행률\n투표: 단일/복수 선택\n📎 파일, 🖼 이미지, 📍 장소, # 태그, @ 멘션을 붙일 수 있고, 쓰다 만 글은 [임시저장] 하세요.'}),
     post(gd.id,'u1',ago(8),'text','③ 모아보기 · 메신저 · 참여자 관리',{reads:R('u1','u2','u3','u4','u5'),
-      body:'모아보기: 전체 업무, 간트차트, 캘린더, 파일함, 북마크, 나를 언급, 내 게시물, 임시저장을 모든 프로젝트에 걸쳐 모아 봅니다.\n메신저: 1:1, 그룹 대화.\n참여자 관리: 프로젝트 상단의 멤버 아바타를 누르세요. 이름으로 검색해 초대·내보내기 할 수 있습니다.'}),
+      body:'모아보기: 전체 업무, 간트차트, 캘린더, 파일함, 북마크, 나를 언급, 내 게시물, 임시저장을 모든 프로젝트에 걸쳐 모아 봅니다.\n메신저: 1:1, 그룹 대화.\nAI 에이전트: @이름 으로 언급하거나 업무 담당자로 지정하면 자동으로 답합니다. 이름은 구성원 관리에서 바꿉니다.\n참여자 관리: 프로젝트 상단의 멤버 아바타를 누르세요. 이름으로 검색해 초대·내보내기 할 수 있습니다.'}),
   ];
   const msg = (author, text, at, reads = [author]) => ({id:uid(), author, at, text, reads});
   const rooms = [
@@ -448,17 +452,17 @@ function seed() {
       msg('u5','모바일에서 확인해 봤는데 잘 됩니다',ago(0,2),R('u5')),
       msg('u2','@황구 아이콘 시안 오늘 저녁에 공유할게요',ago(0,1),R('u2'))]},
     {id:uid(), name:'', dm:true, members:['u1','u4'], msgs:[
-      msg('u4','알림음 샘플 두 개 중에 골라 주세요',ago(0,6),R('u4'))]},
+      msg('u4','다음 주 기획 초안 준비해 뒀어요. 필요한 거 있으면 여기로 말씀 주세요.',ago(0,6),R('u4'))]},
     {id:uid(), name:'전체', dm:false, members:all, msgs:[
       msg('u1','이번 주 우선순위 공지 올렸습니다',ago(0,15),R('u1','u2','u3','u4','u5'))]},
   ];
-  return {v:3, me:'u1', org:{name:company}, users, projects, posts, drafts:[], rooms};
+  return {v:4, setupDone:false, me:'u1', org:{name:company}, users, projects, posts, drafts:[], rooms};
 }
 function nextMonday() { const d = new Date(); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); return dateStr(d.getTime()); }
 
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)) } catch { S = null }
-if (!S || S.v !== 3) S = seed();
+if (!S || S.v !== 4) S = seed();
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); return true; }
   catch { toast('저장 공간이 부족합니다 (브라우저 저장 한도 약 5MB)'); return false; }
@@ -496,6 +500,7 @@ function ficon(name) {
     : /mp4|mov|webm|avi|mkv/.test(e) ? '🎬' : /mp3|wav|ogg|m4a/.test(e) ? '🎵' : /zip|7z|rar/.test(e) ? '🗜'
     : /md|txt/.test(e) ? '📄' : /png|jpe?g|gif|webp|svg/.test(e) ? '🖼' : '📎';
 }
+const nmh = id => esc(user(id).name) + (user(id).agent ? '<span class="ai">AI</span>' : '');
 function rich(s) {
   let h = esc(s);
   h = h.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener" class="lnk">$1</a>');
@@ -739,7 +744,7 @@ function postView(p, showProject = false) {
   const L = p.likes.includes(me()), M = p.marks.includes(me());
   return `<article class="post box ${isNew ? 'new' : ''}" data-pid="${p.id}">
     ${showProject && pj ? `<div class="pj" style="--c:${pj.color};padding-top:12px"><i></i><a href="#/p/${pj.id}">${esc(pj.name)}</a></div>` : ''}
-    <div class="hd">${av(p.author)}<div><span class="nm">${esc(u.name)}</span><span class="ti">${esc(u.title || '')}</span>${isNew ? '<span class="newdot">NEW</span>' : ''}<span class="tm">${when(p.at)}</span></div>
+    <div class="hd">${av(p.author)}<div><span class="nm">${nmh(p.author)}</span><span class="ti">${esc(u.title || '')}</span>${isNew ? '<span class="newdot">NEW</span>' : ''}<span class="tm">${when(p.at)}</span></div>
       <div class="tools"><button class="icon ${p.pinned ? 'on' : ''}" title="상단 고정" data-act="pin" data-id="${p.id}">📌</button>
       ${mine ? `<button class="icon" title="삭제" data-act="delPost" data-id="${p.id}">🗑</button>` : ''}</div></div>
     ${p.title ? `<div class="title"><span class="kind k-${p.kind}">${KINDS[p.kind][0]}</span>${p.kind === 'task' ? `<span class="stp" style="--c:${STATUS[p.task.status][1]};margin-right:6px">${STATUS[p.task.status][0]}</span>` : ''}${esc(p.title)}</div>` : ''}
@@ -748,7 +753,7 @@ function postView(p, showProject = false) {
       <button class="${M ? 'on' : ''}" data-act="mark" data-id="${p.id}">${M ? '🔖' : '🏷'} 북마크</button>
       <span class="r"><span>댓글 <b>${p.comments.length}</b></span><span title="${esc(p.reads.map(r => user(r).name).join(', '))}" data-act="readers" data-id="${p.id}" style="cursor:pointer">읽음 <b>${p.reads.length}</b></span></span></div>
     <div class="cmts">${p.comments.map(c => { const cl = c.likes.includes(me());
-      return `<div class="cmt ${cmtUnread(c) ? 'unread' : ''}">${av(c.author, 's')}<div class="c"><div class="h"><b>${esc(user(c.author).name)}</b><span class="tm">${when(c.at)}</span>
+      return `<div class="cmt ${cmtUnread(c) ? 'unread' : ''}">${av(c.author, 's')}<div class="c"><div class="h"><b>${nmh(c.author)}</b>${c.auto ? '<span class="autol">자동 응답</span>' : ''}<span class="tm">${when(c.at)}</span>
         <button class="${cl ? 'on' : ''}" data-act="clike" data-id="${p.id}" data-c="${c.id}">☺ 좋아요${c.likes.length ? ' ' + c.likes.length : ''}</button>
         ${c.author === me() ? `<button class="del" data-act="cdel" data-id="${p.id}" data-c="${c.id}">삭제</button>` : ''}</div>
         <div class="x">${rich(c.text)}</div></div></div>`; }).join('')}
@@ -915,7 +920,7 @@ function chatView(id) {
     let lastDay = '';
     const msgs = r.msgs.map(m => { const d = dateStr(m.at), sep = d !== lastDay ? `<div class="dsep">${d}</div>` : ''; lastDay = d;
       const unreadCnt = r.members.filter(x => !m.reads.includes(x)).length;
-      return sep + `<div class="msg ${m.author === me() ? 'me' : ''}">${m.author === me() ? '' : av(m.author, 's')}<div>${m.author === me() ? '' : `<div class="who2">${esc(user(m.author).name)}</div>`}<div class="bub">${rich(m.text)}</div></div>
+      return sep + `<div class="msg ${m.author === me() ? 'me' : ''}">${m.author === me() ? '' : av(m.author, 's')}<div>${m.author === me() ? '' : `<div class="who2">${nmh(m.author)}</div>`}<div class="bub">${rich(m.text)}</div></div>
         <span class="meta">${unreadCnt ? `<b style="color:#f59e0b">${unreadCnt}</b><br>` : ''}${hm(m.at)}</span></div>`; }).join('');
     pane = `<div class="ph"><a href="#/chat" class="icon" style="color:var(--ink)">‹</a>${esc(roomName(r))}<span class="muted">${r.members.length}명</span><span style="flex:1"></span>
       <span class="stack">${r.members.map(m => av(m, 'xs')).join('')}</span></div>
@@ -959,7 +964,7 @@ function participantsModal(p, q = '') {
   const s = q.trim();
   const match = u => !s || u.name.includes(s) || (u.title || '').includes(s);
   const members = p.members.map(user).filter(match), others = S.users.filter(u => !p.members.includes(u.id) && match(u));
-  const row = (u, btn) => `<div class="prow">${av(u.id, 'l')}<div class="tx"><b>${esc(u.name)} <span style="font-weight:400;color:var(--sub)">${esc(u.title || '')}</span>${p.owner === u.id ? ' <span class="kind k-task">관리자</span>' : ''}</b><span>${esc(u.company || S.org.name)}</span></div>${btn}</div>`;
+  const row = (u, btn) => `<div class="prow">${av(u.id, 'l')}<div class="tx"><b>${nmh(u.id)} <span style="font-weight:400;color:var(--sub)">${esc(u.title || '')}</span>${p.owner === u.id ? ' <span class="kind k-task">관리자</span>' : ''}</b><span>${esc(u.company || S.org.name)}</span></div>${btn}</div>`;
   modal(`<div class="sheet">${mhead(`참여자 관리 <span class="muted">${p.members.length}명</span>`)}
     <div class="sbox" style="background:#fff;border:1px solid var(--line)"><span>🔍</span><input id="pq" style="color:var(--ink)" placeholder="이름으로 검색" value="${esc(q)}"></div>
     <div class="plist">${members.map(u => row(u, u.id === p.owner ? '' : `<button class="btn ghost sm red" data-act="kick" data-id="${p.id}" data-u="${u.id}">${u.id === me() ? '나가기' : '내보내기'}</button>`)).join('') || '<div class="muted">검색 결과 없음</div>'}</div>
@@ -968,31 +973,73 @@ function participantsModal(p, q = '') {
   const inp = $('#pq'); inp.focus(); inp.setSelectionRange(q.length, q.length);
   inp.oninput = () => participantsModal(p, inp.value);
 }
-function peopleModal() {
-  const u = user(me());
-  modal(`<div class="sheet">${mhead('구성원 관리')}
+function renameUser(u, name) {
+  const old = u.name; if (old === name) return;
+  const fix = t => t && t.split('@' + old).join('@' + name);
+  S.posts.forEach(p => { p.body = fix(p.body); p.comments.forEach(c => c.text = fix(c.text)); });
+  S.rooms.forEach(r => r.msgs.forEach(m => m.text = fix(m.text)));
+  S.drafts.forEach(d => d.body = fix(d.body));
+  u.name = name;
+}
+const ROLES = {design:'디자인', dev:'개발', plan:'기획', qa:'QA', general:'일반'};
+function agentRows(list) {
+  return list.map(x => `<div class="arow" data-agent="${x.id}">
+    <input class="field" data-k="emoji" value="${esc(x.emoji || '')}" placeholder="🤖" style="flex:none;width:52px;text-align:center">
+    <input class="field" data-k="name" value="${esc(x.name)}" placeholder="이름" style="flex:1">
+    <select class="field" data-k="role" style="flex:none;width:auto">${Object.entries(ROLES).map(([k, l]) => `<option value="${k}" ${x.role === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+    <button class="icon" title="삭제" data-rm="${x.id}">✕</button></div>`).join('');
+}
+/* 이름·역할 입력값을 검사하고 적용. 문제 있으면 메시지를 돌려줌 */
+function applyPeople(myName, myTitle, myEmoji, orgName) {
+  const rows = [...document.querySelectorAll('[data-agent]')].map(r => ({id:r.dataset.agent,
+    emoji:r.querySelector('[data-k=emoji]').value.trim(), name:r.querySelector('[data-k=name]').value.trim(), role:r.querySelector('[data-k=role]').value}));
+  if (!myName) return '내 이름을 입력하세요';
+  if (rows.some(r => !r.name)) return '에이전트 이름을 모두 입력하세요';
+  const names = [myName, ...rows.map(r => r.name), ...S.users.filter(u => !u.agent && u.id !== me()).map(u => u.name)];
+  if (new Set(names).size !== names.length) return '이름이 겹칩니다. 서로 다른 이름을 정해 주세요';
+  if (names.some(n => /[\s@#]/.test(n))) return '이름에는 띄어쓰기, @, # 를 쓸 수 없습니다';
+  S.org.name = orgName || S.org.name;
+  const u = user(me()); renameUser(u, myName); Object.assign(u, {title:myTitle, emoji:myEmoji});
+  for (const r of rows) { const a = user(r.id); renameUser(a, r.name); Object.assign(a, {emoji:r.emoji, role:r.role, title:ROLES[r.role] + ' 에이전트'}); }
+  S.users.forEach(x => x.company = S.org.name);
+  return '';
+}
+function removeAgent(id) {
+  S.users = S.users.filter(u => u.id !== id);
+  S.projects.forEach(p => { p.members = p.members.filter(m => m !== id); p.favs = p.favs.filter(m => m !== id); });
+  S.rooms.forEach(r => r.members = r.members.filter(m => m !== id));
+  S.rooms = S.rooms.filter(r => r.members.length > 1);
+  S.posts.forEach(p => { if (p.task) p.task.assignees = p.task.assignees.filter(m => m !== id); });
+}
+function addAgent() {
+  const n = S.users.filter(u => u.agent).length + 1;
+  let name = '에이전트' + n; while (S.users.some(u => u.name === name)) name += 'A';
+  const a = {id:uid(), name, title:'일반 에이전트', emoji:'🤖', color:COLORS[S.users.length % 8], agent:true, role:'general', company:S.org.name};
+  S.users.push(a); S.projects.forEach(p => { if (!p.members.includes(a.id)) p.members.push(a.id); });
+  return a;
+}
+function peopleModal(first = false) {
+  const u = user(me()), agents = S.users.filter(x => x.agent), humans = S.users.filter(x => !x.agent && x.id !== me());
+  modal(`<div class="sheet">${first ? '<div class="mh"><h2>팀 설정</h2></div><p class="muted" style="margin-top:-6px">팀원은 AI 에이전트입니다. 이름과 역할을 정해 주세요. 나중에 왼쪽 아래 <b>구성원 관리</b>에서 바꿀 수 있습니다.</p>' : mhead('구성원 관리')}
     <label class="l">회사 / 팀 이름</label><input class="field" id="orgName" value="${esc(S.org.name)}">
     <label class="l">내 프로필</label>
-    <div class="irow"><input class="field" id="myEmoji" value="${esc(u.emoji || '')}" placeholder="🙂" style="flex:none;width:58px;text-align:center"><input class="field" id="myName" value="${esc(u.name)}" placeholder="이름"><input class="field" id="myTitle" value="${esc(u.title || '')}" placeholder="직함"></div>
-    <label class="l">구성원 ${S.users.length}명</label>
-    <div class="plist">${S.users.map(x => `<div class="prow">${av(x.id)}<div class="tx"><b>${esc(x.name)} <span style="font-weight:400;color:var(--sub)">${esc(x.title || '')}</span></b><span>${esc(x.company || S.org.name)}</span></div></div>`).join('')}</div>
-    <label class="l">새 구성원 등록</label>
-    <div class="irow"><input class="field" id="nEmoji" placeholder="🐱" style="flex:none;width:58px;text-align:center"><input class="field" id="nName" placeholder="이름"><input class="field" id="nTitle" placeholder="직함"><button class="btn sm" id="nAdd">등록</button></div>
-    <div class="acts"><button class="btn ghost" data-act="closeModal">닫기</button><button class="btn" id="pSave">저장</button></div></div>`);
-  $('#nAdd').onclick = () => {
-    const name = $('#nName').value.trim(); if (!name) return $('#nName').focus();
-    if (S.users.some(x => x.name === name)) return toast('같은 이름이 이미 있습니다');
-    S.users.push({id:uid(), name, title:$('#nTitle').value.trim(), emoji:$('#nEmoji').value.trim(), color:COLORS[S.users.length % 8], company:S.org.name});
-    save(); peopleModal(); toast(name + ' 님을 등록했습니다');
-  };
+    <div class="arow"><input class="field" id="myEmoji" value="${esc(u.emoji || '')}" placeholder="🙂" style="flex:none;width:52px;text-align:center"><input class="field" id="myName" value="${esc(u.name)}" placeholder="이름" style="flex:1"><input class="field" id="myTitle" value="${esc(u.title || '')}" placeholder="직함" style="flex:1"></div>
+    <label class="l">AI 에이전트 ${agents.length}명 <span class="muted" style="font-weight:400">· 아이콘 · 이름 · 역할</span></label>
+    <div id="agentList">${agentRows(agents)}</div>
+    <button class="btn ghost sm" id="aAdd">＋ 에이전트 추가</button>
+    ${humans.length ? `<label class="l">사람 구성원</label><div class="plist">${humans.map(x => `<div class="prow">${av(x.id)}<div class="tx"><b>${esc(x.name)}</b><span>${esc(x.title || '')}</span></div></div>`).join('')}</div>` : ''}
+    <p class="muted">에이전트는 @이름 으로 언급하거나, 업무 담당자로 지정하거나, 메신저로 말을 걸면 역할에 맞춰 자동으로 답합니다.</p>
+    <div class="acts">${first ? '' : '<button class="btn ghost" data-act="closeModal">닫기</button>'}<button class="btn" id="pSave">${first ? '시작하기' : '저장'}</button></div></div>`);
+  const vals = () => [$('#myName').value.trim(), $('#myTitle').value.trim(), $('#myEmoji').value.trim(), $('#orgName').value.trim()];
+  $('#aAdd').onclick = () => { const v = vals(); const err = applyPeople(...v); if (err) return toast(err); addAgent(); save(); peopleModal(first); };
+  document.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => {
+    if (!confirm(`${user(b.dataset.rm).name} 에이전트를 삭제할까요?`)) return;
+    const v = vals(); removeAgent(b.dataset.rm); const err = applyPeople(...v); if (err) toast(err); save(); peopleModal(first); render(); });
   $('#pSave').onclick = () => {
-    const name = $('#myName').value.trim(); if (!name) return;
-    if (S.users.some(x => x.name === name && x.id !== me())) return toast('같은 이름이 이미 있습니다');
-    S.org.name = $('#orgName').value.trim() || S.org.name;
-    Object.assign(u, {name, title:$('#myTitle').value.trim(), emoji:$('#myEmoji').value.trim()});
-    S.users.forEach(x => x.company = S.org.name);
-    save(); closeModal(); render(); toast('저장했습니다');
+    const err = applyPeople(...vals()); if (err) return toast(err);
+    S.setupDone = true; save(); closeModal(); render(); toast(first ? '팀 설정을 마쳤습니다' : '저장했습니다');
   };
+  if (first) $('#myName').focus();
 }
 function newRoomModal() {
   modal(`<div class="sheet">${mhead('새 대화')}
@@ -1041,7 +1088,7 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
   if (!el) { if (dirty) { const ci = e.target.dataset?.cin; keep(); if (ci) document.querySelector(`[data-cin="${ci}"]`)?.focus(); } if (view.mpop && !e.target.closest('.mpick')) keep(() => view.mpop = false); return; }
   const a = el.dataset.act, id = el.dataset.id;
-  if (a === 'backdrop') { if (e.target === el) closeModal(); return; }
+  if (a === 'backdrop') { if (e.target === el && S.setupDone) closeModal(); return; }
   e.preventDefault(); e.stopPropagation();
   const c = view.c;
   switch (a) {
@@ -1110,7 +1157,7 @@ document.addEventListener('click', e => {
     case 'people': return peopleModal();
     case 'newRoom': return newRoomModal();
     case 'closeModal': return closeModal();
-    case 'reset': if (confirm('데모 데이터로 초기화할까요? 지금까지 입력한 내용이 지워집니다.')) { S = seed(); save(); view.c = null; location.hash = '#/'; render(); } return;
+    case 'reset': if (confirm('데모 데이터로 초기화할까요? 지금까지 입력한 내용이 지워집니다.')) { S = seed(); save(); view.c = null; location.hash = '#/'; render(); peopleModal(true); } return;
   }
 });
 function focusBody() { const t = document.querySelector('[data-cf="body"]'); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }
@@ -1136,17 +1183,21 @@ document.addEventListener('submit', e => {
 });
 document.addEventListener('keydown', e => {
   const t = e.target;
-  if (e.key === 'Escape' && $('#layer').innerHTML) return closeModal();
+  if (e.key === 'Escape' && $('#layer').innerHTML && S.setupDone) return closeModal();
   if (e.key !== 'Enter' || e.isComposing || e.shiftKey) return;
   if (t.dataset?.cin && t.value.trim()) {
     const p = findPost(t.dataset.cin);
-    p.comments.push({id:uid(), author:me(), at:now(), text:t.value.trim(), likes:[], reads:[me()]}); markRead(p);
+    const text = t.value.trim();
+    p.comments.push({id:uid(), author:me(), at:now(), text, likes:[], reads:[me()]}); markRead(p);
     save(); keep(); document.querySelector(`[data-cin="${p.id}"]`)?.focus();
+    agentReact(p, text, false);
   }
   if (t.dataset?.msg && t.value.trim()) {
     const r = S.rooms.find(x => x.id === t.dataset.msg);
-    r.msgs.push({id:uid(), author:me(), at:now(), text:t.value.trim(), reads:[me()]});
+    const text = t.value.trim();
+    r.msgs.push({id:uid(), author:me(), at:now(), text, reads:[me()]});
     save(); render(); document.querySelector(`[data-msg="${r.id}"]`)?.focus();
+    agentChat(r, text);
   }
   if (t.dataset?.ci != null) { e.preventDefault(); $('[data-act="addItem"]').click(); }
   if (t.dataset?.po != null) { e.preventDefault(); $('[data-act="addOpt"]').click(); }
@@ -1167,9 +1218,65 @@ function publish() {
   S.posts.push(post);
   if (!save()) { S.posts.pop(); return; }
   view.c = blankC(c.pid); view.mpop = false; keep(); toast('게시물을 올렸습니다');
+  agentReact(post, post.title + ' ' + post.body, k === 'task');
+}
+
+/* ---------------- AI 에이전트 (규칙 기반 자동 응답) ----------------
+   - 글·댓글에서 @이름 으로 언급되면 그 글에 댓글로 답함
+   - 업무 담당자로 지정되면 수락 댓글을 달고 상태를 '진행'으로 바꿈
+   - 메신저: 1:1 대화는 항상, 그룹 대화는 @이름 으로 불렀을 때 답함
+   서버나 AI 모델 없이 역할별 문장 틀에서 골라 답하는 방식입니다. */
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const LINES = {
+  design:{m:t => [`확인했어요. "${t}" 시안 방향을 두 가지로 잡아서 올릴게요.`, `"${t}" 화면 구성부터 정리해 볼게요. 참고할 이미지 있으면 첨부해 주세요.`],
+          a:(t, d) => [`담당 확인했습니다. ${d}까지 "${t}" 시안 1차 공유하겠습니다.`],
+          c:[`네, 디자인 쪽에서 볼게요.`, `좋아요. 시안 정리되면 바로 공유할게요.`, `색상이랑 레이아웃 기준 먼저 맞춰 두겠습니다.`]},
+  dev:{m:t => [`네, "${t}" 영향 범위부터 확인하겠습니다.`, `"${t}" 구현 방법 정리해서 댓글로 남길게요.`],
+       a:(t, d) => [`담당 확인했습니다. ${d}까지 "${t}" 구현하고 테스트 결과 공유할게요.`],
+       c:[`확인했습니다. 코드 쪽에서 살펴볼게요.`, `네, 수정되면 바로 알려 드릴게요.`, `원인 찾는 대로 공유하겠습니다.`]},
+  plan:{m:t => [`"${t}" 요구사항을 체크리스트로 정리해 올리겠습니다.`, `확인했어요. "${t}" 우선순위와 일정부터 잡아 볼게요.`],
+        a:(t, d) => [`담당 확인했습니다. ${d}까지 "${t}" 기획안 초안 올리겠습니다.`],
+        c:[`네, 정리해서 공유드릴게요.`, `좋아요. 안건으로 올려 두겠습니다.`, `일정 맞춰서 계획 세워 볼게요.`]},
+  qa:{m:t => [`"${t}" 테스트 항목 뽑아 두겠습니다. 재현 방법이 있으면 알려 주세요.`, `확인했습니다. "${t}" 모바일·PC에서 각각 점검할게요.`],
+      a:(t, d) => [`담당 확인했습니다. ${d}까지 "${t}" 점검하고 결과 남기겠습니다.`],
+      c:[`네, 테스트해 보고 알려 드릴게요.`, `확인했습니다. 문제 있으면 바로 공유할게요.`, `재현되는지 먼저 볼게요.`]},
+  general:{m:t => [`확인했습니다. "${t}" 진행해 볼게요.`], a:(t, d) => [`담당 확인했습니다. ${d}까지 진행하겠습니다.`], c:[`네, 확인했습니다.`, `알겠습니다. 진행할게요.`]},
+};
+const roleOf = id => LINES[user(id).role] || LINES.general;
+const mentions = (text, ids) => ids.filter(id => (text || '').includes('@' + user(id).name));
+function softRender() {
+  const a = document.activeElement, key = a && a.dataset && ['cf', 'cin', 'msg', 'ci', 'po'].find(k => a.dataset[k] != null);
+  const val = a?.value, pos = a?.selectionStart; keep();
+  if (key) { const el = document.querySelector(`[data-${key}="${a.dataset[key]}"]`);
+    if (el) { if (key === 'cin' || key === 'msg') el.value = val; el.focus(); try { el.setSelectionRange(pos, pos); } catch {} } }
+}
+function agentReact(post, text, newTask) {
+  const agents = proj(post.pid).members.filter(id => user(id).agent && id !== me());
+  const assigned = newTask ? post.task.assignees.filter(id => agents.includes(id)) : [];
+  const who = [...new Set([...assigned, ...mentions(text, agents)])];
+  const title = post.title || (post.body || '').slice(0, 20) || '요청';
+  who.forEach((id, i) => setTimeout(() => {
+    const p = findPost(post.id); if (!p || !user(id).agent) return;
+    const isA = assigned.includes(id), L = roleOf(id);
+    p.comments.push({id:uid(), author:id, at:now(), text:pick(isA ? L.a(title, p.task.due) : L.m(title)), likes:[], reads:[id], auto:true});
+    if (isA && p.task.status === 'req') { p.task.status = 'prog'; p.task.progress = Math.max(p.task.progress, 10); }
+    save(); softRender(); toast(`${user(id).name} 에이전트가 답했습니다`);
+  }, 1200 + i * 900));
+}
+function agentChat(r, text) {
+  const agents = r.members.filter(id => id !== me() && user(id).agent);
+  const who = r.dm ? agents : mentions(text, agents);
+  who.forEach((id, i) => setTimeout(() => {
+    const room = S.rooms.find(x => x.id === r.id); if (!room) return;
+    const m = {id:uid(), author:id, at:now(), text:pick(roleOf(id).c), reads:[id], auto:true};
+    const rt = route(); if (rt.name === 'chat' && rt.id === room.id) m.reads.push(me());
+    room.msgs.push(m); save(); softRender();
+    const ms = $('.msgs'); if (ms) ms.scrollTop = ms.scrollHeight;
+  }, 1000 + i * 800));
 }
 
 render();
+if (!S.setupDone) peopleModal(true);
 </script>
 </body>
 </html>
