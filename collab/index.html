@@ -394,10 +394,10 @@ function seed() {
   const all = users.map(u => u.id);
   const P = (name, color, desc, links = [], favs = [], members = all) =>
     ({id:uid(), name, color, desc, links, members, favs, owner:'u1', createdAt:ago(20)});
-  const pg   = P('[폐궁] 근정전 프로토타입', COLORS[8], '조선 무속 × 고딕 액션. 근정전 구간 웹 프로토타입과 어둑시니 보스전.', [['▶ 프로토타입 플레이','../pyegung/index.html'],['보스 패턴 문서','../pyegung/어둑시니_보스패턴.md']], ['u1','u3']);
-  const ch   = P('[폐궁] 캐릭터 디자인 시트', COLORS[3], '플레이어블 4 + 보스 1 + 괴물 1, 6인 시트. 한지 + 먹 번짐 톤.', [['시트 가이드','../pyegung/캐릭터_디자인시트.md']], ['u1','u2']);
-  const wy   = P('[월야귀담] 조선 요괴 핵앤슬래시', COLORS[0], '밤마다 몰려오는 요괴를 베고, 야간마다 강화를 고르는 핵앤슬래시.', [['▶ 플레이','../index.html']], ['u1']);
-  const mt   = P('[별똥별 피하기] 캐주얼 게임', COLORS[4], '떨어지는 별똥별을 피하는 캐주얼 브라우저 게임. 배포 완료.', [['▶ 플레이','../meteor.html']]);
+  const pg   = P('[폐궁] 근정전 프로토타입', COLORS[8], '조선 무속 × 고딕 액션. 근정전 구간 웹 프로토타입과 어둑시니 보스전.', [], ['u1','u3']);
+  const ch   = P('[폐궁] 캐릭터 디자인 시트', COLORS[3], '플레이어블 4 + 보스 1 + 괴물 1, 6인 시트. 한지 + 먹 번짐 톤.', [], ['u1','u2']);
+  const wy   = P('[월야귀담] 조선 요괴 핵앤슬래시', COLORS[0], '밤마다 몰려오는 요괴를 베고, 야간마다 강화를 고르는 핵앤슬래시.', [], ['u1']);
+  const mt   = P('[별똥별 피하기] 캐주얼 게임', COLORS[4], '떨어지는 별똥별을 피하는 캐주얼 브라우저 게임. 배포 완료.', []);
   const tb   = P('[팀보드] 사내 협업툴', COLORS[2], '우리가 쓰는 이 협업툴. 프로젝트·업무·일정·메신저를 한곳에.', [['▶ 열기','./index.html']]);
   const nt   = P('[공통] 공지사항', COLORS[1], '전체 공지와 규칙.');
   const sc   = P('[공통] 일정 공유 (연차·외부 미팅)', COLORS[5], '연차, 외부 미팅, 행사 참가 일정.');
@@ -422,7 +422,7 @@ function seed() {
                 cm('u1','좋아요, 플레이테스트에서 8초/10초 비교해 봐요',ago(4,22),R('u1','u3'))]}),
     post(pg.id,'u3',ago(6,2),'task','어둑시니 보스 패턴 v0.1 구현',{task:task('done',['u3'],-7,-6,100,'high'), reads:R('u3','u1','u2'),
       body:'덮치기 · 먹물 손 · 어둠 삼키기 3패턴 + 시선 게이지 + 2페이즈(체력 50% 이하 타이머 ×1.3) 구현 완료.\n수치는 문서에 정리했습니다.',
-      files:[F('어둑시니_보스패턴.md',5200,'../pyegung/어둑시니_보스패턴.md','text/markdown')]}),
+      files:[F('어둑시니_보스패턴.md',5200,null,'text/markdown')]}),
     post(pg.id,'u5',ago(1,5),'task','근정전 구간 플레이테스트 (5명)',{task:task('prog',['u5','u1'],-2,3,40,'high'),
       body:'보스 패턴 문서의 "플레이테스트에서 확인할 것" 기준으로 진행 중.\n현재 2명 완료 — 먹물 손 예고가 어두운 배경에서 잘 안 보인다는 의견 2건.',
       comments:[cm('u5','3번째 테스터 오후에 진행합니다',ago(0,3))]}),
@@ -441,7 +441,7 @@ function seed() {
              it('⑤ 이름이 지워진 왕 (보스)',false,'u2'),it('⑥ 어둑시니 평시/거대화 비교 패널',false,'u1')]}),
     post(ch.id,'u2',ago(2,6),'text','아랑 팔레트 확정',{reads:R('u2','u1','u3'),
       body:'주홍 9a3b2a · 남색 1e2540 · 흰 무명 e6e0d2 · 놋쇠 c9a24a · 먹 0e0b10\n바랜 한지 + 먹 번짐 톤으로 갑니다. 좌상단 로고는 붉은 "廢宮". #아랑 #팔레트',
-      files:[F('캐릭터_디자인시트.md',9800,'../pyegung/캐릭터_디자인시트.md','text/markdown')]}),
+      files:[F('캐릭터_디자인시트.md',9800,null,'text/markdown')]}),
     post(ch.id,'u2',ago(1,2),'task','시트 조립 규격 맞추기 (가로 패널 6장)',{task:task('prog',['u2'],-3,5,35,'mid')}),
     post(ch.id,'u1',ago(4,1),'text','원칙 재확인: AI는 컨셉까지만',{pinned:true, reads:R('u1','u2','u3','u4','u5'),
       body:'AI 이미지는 방향을 잡는 컨셉 단계까지만 쓰고, 최종 시트와 스프라이트는 직접 그립니다.\n전신은 스프라이트 비율(머리:몸 ≈ 1:5)로.'}),
@@ -449,7 +449,7 @@ function seed() {
     /* 월야귀담 */
     post(wy.id,'u2',ago(0,4),'text','야간 강화 선택 & 객사 화면 스샷',{
       body:'제 1야 강화 3택(보약 한 첩 / 날 벼리기 / 부적 수련)과 객사(客死) 화면입니다.\n폰트 크기, 대비 피드백 주세요 #UI',
-      files:[F('upg.png',491151,'../upg.png','image/png'),F('over.png',573138,'../over.png','image/png')]}),
+      files:[F('upg.png',491151,null,'image/png'),F('over.png',573138,null,'image/png')]}),
     post(wy.id,'u3',ago(7,3),'task','구미호 보스 구현',{task:task('done',['u3'],-9,-6,100,'high'), reads:R('u3','u1','u2','u4','u5')}),
     post(wy.id,'u3',ago(1,1),'task','모바일 터치 조작 개선',{task:task('prog',['u3','u5'],-1,6,30,'high'),
       body:'가상 조이스틱 + 공격/대시 버튼. 화면 확대/스크롤 막기(touch-action) 확인.'}),
